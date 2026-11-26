@@ -1,0 +1,35 @@
+name: Leads za kila siku
+
+on:
+  schedule:
+    - cron: "0 4 * * *"   # kila siku saa 1:00 asubuhi (Saa za Afrika Mashariki, UTC+3) = 04:00 UTC
+  workflow_dispatch: {}    # unaweza kuendesha mwenyewe kwa kubonyeza "Run workflow"
+
+permissions:
+  contents: write
+
+jobs:
+  leads:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tafuta leads 5
+        env:
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          LEADS_EMAIL_TO: ${{ secrets.LEADS_EMAIL_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m leadbot.main -n 5
+      - name: Hifadhi leads kwenye repo
+        run: |
+          git config user.name "yera-lead-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add leads data
+          git diff --cached --quiet || git commit -m "Leads za $(date -u +%F)"
+          git push
